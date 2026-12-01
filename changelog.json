@@ -1,5 +1,11 @@
 [
   {
+    "date": "2026-12-01",
+    "items": [
+      "Die Galerie lässt sich als App installieren (Handy: „Zum Startbildschirm“, Chrome/Edge: Installieren-Symbol in der Adressleiste). Ohne Internet erscheint ein Hinweis statt einer Fehlerseite"
+    ]
+  },
+  {
     "date": "2026-11-27",
     "items": [
       "Videos hochladen (MP4, MOV, WebM). Sie werden automatisch verkleinert und laufen in Dauerschleife, Ton per Klick",

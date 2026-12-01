@@ -28,9 +28,16 @@ test('Kommentare anlegen und begrenzen', async (t) => {
     server.once('exit', () => reject(new Error(`Server nicht gestartet (Port ${PORT} belegt?)`)));
   });
 
+  // PWA: manifest, service worker and icons load without login, the app itself does not
+  const manifest = await fetch(`${base}/manifest.webmanifest`);
+  assert.strictEqual(manifest.headers.get('content-type'), 'application/manifest+json');
+  for (const icon of (await manifest.json()).icons) assert.strictEqual((await fetch(base + icon.src)).status, 200, icon.src);
+  for (const file of ['/sw.js', '/pwa.js', '/offline.html', '/icon-180.png']) assert.strictEqual((await fetch(base + file)).status, 200, file);
+  assert.strictEqual((await fetch(`${base}/app.js`, { redirect: 'manual' })).status, 303);
+
   const login = await fetch(`${base}/login`, { method: 'POST', body: new URLSearchParams({ username: 'u', password: 'p' }), redirect: 'manual' });
   const headers = { Cookie: login.headers.get('set-cookie').split(';')[0], 'Content-Type': 'application/json' };
-  const comment = (id, text, h = headers, body) => fetch(`${base}/api/memes/${id}/comments`, { method: 'POST', headers: { ...h, 'X-Comment-Text': encodeURIComponent(text) }, body });
+  const comment =(id, text, h = headers, body) => fetch(`${base}/api/memes/${id}/comments`, { method: 'POST', headers: { ...h, 'X-Comment-Text': encodeURIComponent(text) }, body });
 
   const meme = await (await fetch(`${base}/api/memes?name=test`, { method: 'POST', headers, body: GIF })).json();
 

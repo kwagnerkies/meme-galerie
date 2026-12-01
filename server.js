@@ -64,10 +64,21 @@ const MAX_PARALLEL_TRANSCODES = 2; // ffmpeg is CPU-heavy
 const MAX_VOTES = 5000; // per meme, keeps memes.json bounded
 
 const EXT_TO_MIME = { ...Object.fromEntries(Object.entries(TYPES).map(([mime, t]) => [t.ext, mime])), '.mp4': 'video/mp4' };
-const STATIC_MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8' };
-const FLOW_ASSET_MIME = { ...STATIC_MIME, '.woff2': 'font/woff2', '.woff': 'font/woff', '.svg': 'image/svg+xml', '.png': 'image/png' };
+const STATIC_MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.webmanifest': 'application/manifest+json',
+  '.png': 'image/png',
+  '.svg': 'image/svg+xml',
+};
+const FLOW_ASSET_MIME = { ...STATIC_MIME, '.woff2': 'font/woff2', '.woff': 'font/woff' };
 // Flow (React Aria) sets inline style attributes and ships its own fonts
-const FLOW_CSP = "default-src 'none'; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'";
+const FLOW_CSP = "default-src 'none'; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'";
+const PUBLIC_WITHOUT_LOGIN = new Set([
+  '/style.css', '/login.js', '/pwa.js', '/sw.js', '/offline.html', '/manifest.webmanifest',
+  '/icon.svg', '/icon-180.png', '/icon-192.png', '/icon-512.png',
+]);
 
 // ---------- Datenhaltung ----------
 
@@ -228,7 +239,7 @@ const BASE_HEADERS = {
   'Cross-Origin-Opener-Policy': 'same-origin',
   'Cross-Origin-Resource-Policy': 'same-origin',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()',
-  'Content-Security-Policy': "default-src 'none'; img-src 'self' blob:; media-src 'self' blob:; style-src 'self'; script-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+  'Content-Security-Policy': "default-src 'none'; img-src 'self' blob:; media-src 'self' blob:; style-src 'self'; script-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
 };
 
 function headersFor(req, extra) {
@@ -523,8 +534,9 @@ async function handle(req, res) {
     return redirect(req, res, '/login', { 'Set-Cookie': sessionCookie(req, '', 0) });
   }
 
-  // Login-Seite braucht CSS und JS ohne Anmeldung
-  if (pathname === '/style.css' || pathname === '/login.js') return serveStatic(req, res, pathname.slice(1));
+  // Login-Seite braucht CSS und JS ohne Anmeldung, ebenso alles für die installierbare App (PWA):
+  // Browser laden das Manifest ohne Cookies, der Service Worker zeigt offline eine eigene Seite
+  if (PUBLIC_WITHOUT_LOGIN.has(pathname) && (method === 'GET' || method === 'HEAD')) return serveStatic(req, res, pathname.slice(1));
 
   // Flow UI bundle (also needed by its login page); hashed file names, so cache forever
   if (pathname.startsWith('/flow/assets/') && method === 'GET') {

@@ -14,3 +14,10 @@ createRoot(document.getElementById('root')).render(
     <NotificationProvider>{page}</NotificationProvider>
   </StrictMode>,
 );
+
+// Same service worker as the classic UI (installable app + offline page)
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  });
+}
